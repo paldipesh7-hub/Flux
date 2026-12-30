@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLUX · Personal Money Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--r:26px}
+.t-emerald{--bg:#020a06;--txt:#e4ffd6;--mute:#7fb89a;--a:#2cff8a;--b:#0fa968;--c:#7fffd4;--glass:rgba(12,40,26,.42);--edge:rgba(120,255,190,.2);--ink:#031a0e;--neg:#ff7a7a}
+.t-mint{--bg:#f6f7fb;--txt:#1b1b2f;--mute:#6b6d88;--a:#7cf5c4;--b:#c9b6ff;--c:#ffb3d9;--glass:rgba(255,255,255,.5);--edge:rgba(255,255,255,.9);--ink:#1b1b2f;--neg:#e0456b}
+.t-matcha{--bg:#f2f1ea;--txt:#1e1e1e;--mute:#6f6e62;--a:#2f4f3a;--b:#c8d98a;--c:#e7a35b;--glass:rgba(255,255,255,.45);--edge:rgba(255,255,255,.9);--ink:#f2f1ea;--neg:#b5452b}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;transition:background .5s,color .5s}
+.aur{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.aur i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;animation:float 18s ease-in-out infinite alternate}
+.aur i:nth-child(1){width:48vw;height:48vw;background:var(--a);top:-12%;left:-8%}
+.aur i:nth-child(2){width:42vw;height:42vw;background:var(--b);bottom:-14%;right:-6%;animation-delay:-6s}
+.aur i:nth-child(3){width:34vw;height:34vw;background:var(--c);top:38%;left:42%;animation-delay:-11s;opacity:.35}
+@keyframes float{to{transform:translate(6vw,-6vh) scale(1.15) rotate(25deg)}}
+.app{position:relative;z-index:1;display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.glass{position:relative;background:var(--glass);border:1px solid var(--edge);border-radius:var(--r);padding:22px;backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);box-shadow:0 30px 60px -25px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22);overflow:hidden;transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.16),transparent 38%);pointer-events:none}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(380px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.12),transparent 45%);opacity:0;transition:opacity .3s;pointer-events:none}
+.glass:hover::before{opacity:1}
+aside{margin:16px;padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:16px;height:calc(100vh - 32px)}
+.logo{font:800 1.5rem Sora,sans-serif;letter-spacing:.08em;margin:0 8px 20px;background:linear-gradient(90deg,var(--a),var(--c));-webkit-background-clip:text;background-clip:text;color:transparent}
+aside button{all:unset;cursor:pointer;padding:12px 14px;border-radius:16px;color:var(--mute);font-weight:600;transition:all .25s}
+aside button:hover{color:var(--txt);transform:translateX(4px)}
+aside button.on{color:var(--ink);background:var(--a);box-shadow:0 10px 30px -8px var(--a)}
+.themes{margin-top:auto;display:flex;gap:8px;padding:8px}
+.themes button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:10px;border:2px solid var(--edge);transition:transform .2s}
+.themes button:hover{transform:scale(1.15)}
+.themes .t1{background:linear-gradient(135deg,#2cff8a,#020a06)}.themes .t2{background:linear-gradient(135deg,#7cf5c4,#c9b6ff)}.themes .t3{background:linear-gradient(135deg,#2f4f3a,#c8d98a)}
+.tfoot{font-size:.7rem;color:var(--mute);padding:8px;line-height:1.5}
+main{padding:clamp(16px,2.5vw,36px);max-width:1280px;width:100%}
+h1{font:800 clamp(1.7rem,3.6vw,2.6rem) Sora,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.lead{color:var(--mute);margin:0 0 24px}
+h2{font:600 .85rem Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 14px}
+.view{display:none}.view.on{display:block;animation:rise .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+@media(max-width:1000px){.s3,.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
+@media(max-width:800px){.app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;margin:10px;padding:12px}.logo{margin:0 10px 0 4px;font-size:1.1rem}.themes{margin:0}}
+label{display:block;font-size:.74rem;color:var(--mute);margin:10px 0 6px;font-weight:500}
+input,select{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--edge);background:color-mix(in srgb,var(--bg) 60%,transparent);color:var(--txt);font:500 .95rem Inter,sans-serif}
+input:focus,select:focus{outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--a) 30%,transparent);border-color:var(--a)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.row2{grid-template-columns:1fr}}
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border-radius:14px;background:var(--a);color:var(--ink);font-weight:700;transition:transform .2s,box-shadow .25s;margin-top:12px}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px -8px var(--a)}
+.btn:active{transform:scale(.97)}
+.btn.sm{padding:6px 10px;font-size:.78rem;margin:0;border-radius:10px;background:transparent;color:var(--txt);border:1px solid var(--edge)}
+.btn.sm:hover{border-color:var(--a);color:var(--a)}
+.btn.x{color:var(--neg)}
+.big{font:800 clamp(2.4rem,5.6vw,4.2rem) Sora,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.mono{font-variant-numeric:tabular-nums;font-weight:600}
+.up{color:var(--a)}.down{color:var(--neg)}
+.sub{font-size:.76rem;color:var(--mute)}
+.tbl{width:100%;border-collapse:collapse;font-size:.88rem}
+.tbl th{text-align:left;font-weight:500;color:var(--mute);font-size:.72rem;padding:8px 6px;border-bottom:1px solid var(--edge)}
+.tbl td{padding:11px 6px;border-bottom:1px solid color-mix(in srgb,var(--edge) 50%,transparent);vertical-align:middle}
+.tbl input{padding:6px 8px;width:110px;border-radius:10px;font-size:.85rem}
+.pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:.7rem;background:color-mix(in srgb,var(--a) 22%,transparent);color:var(--txt);margin-right:4px}
+.bar{height:8px;border-radius:8px;background:color-mix(in srgb,var(--edge) 60%,transparent);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,var(--a),var(--c));transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.alloc{margin-bottom:14px}
+.alloc .top{display:flex;justify-content:space-between;font-size:.85rem}
+.radar{display:grid;gap:10px}
+.tip{padding:12px 14px;border-radius:16px;border:1px solid var(--edge);font-size:.86rem;line-height:1.5;background:color-mix(in srgb,var(--glass) 80%,transparent)}
+.tip.good{border-left:4px solid var(--a)}.tip.warn{border-left:4px solid #ffc75a}.tip.bad{border-left:4px solid var(--neg)}
+svg.chart{width:100%;height:220px;display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.idea{cursor:default}
+.idea h3{margin:0 0 6px;font:700 1rem Sora,sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{all:unset;cursor:pointer;padding:7px 13px;border-radius:99px;border:1px solid var(--edge);color:var(--mute);font-size:.8rem;transition:all .2s}
+.chip.on{background:var(--c);color:var(--ink);border-color:var(--c);font-weight:700}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid color-mix(in srgb,var(--edge) 50%,transparent)}
+.li:last-child{border:0}
+.empty{color:var(--mute);padding:14px 0;font-size:.9rem}
+.spark{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--a);margin-right:6px;box-shadow:0 0 10px var(--a)}
+.hero-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+@media(max-width:600px){.hero-row{grid-template-columns:1fr}}
+.hero-row>div{padding:12px;border-radius:16px;border:1px solid var(--edge);background:color-mix(in srgb,var(--bg) 30%,transparent)}
+.hero-row b{font-size:1.05rem}
+.foot{margin-top:24px;font-size:.74rem;color:var(--mute);line-height:1.6}
+
+
+.themes button{width:auto;height:30px}
+.demo{all:unset;cursor:pointer;text-align:center;padding:10px;border-radius:14px;border:1px dashed var(--edge);color:var(--txt);font-size:.8rem;font-weight:600;margin-top:6px}
+.demo:hover{border-color:var(--a);color:var(--a)}
+.t-ember{--bg:#07070b;--txt:#f4f4f8;--mute:#8c8ca0;--a:#ff5b2e;--b:#d7ff3a;--c:#9d7bff;--glass:rgba(20,20,28,.5);--edge:rgba(255,91,46,.25);--ink:#07070b;--neg:#ff7a7a}
+.t-cyber{--bg:#04050d;--txt:#eaf0ff;--mute:#7d88b3;--a:#5ff5ff;--b:#a98bff;--c:#ff7ad9;--glass:rgba(14,18,36,.45);--edge:rgba(95,245,255,.22);--ink:#04050d;--neg:#ff7a7a}
+.t-synth{--bg:#1a0b2e;--txt:#ffe8f5;--mute:#b39ac4;--a:#ff2e88;--b:#ff9f1c;--c:#5ee7ff;--glass:rgba(60,22,90,.4);--edge:rgba(255,46,136,.28);--ink:#1a0b2e;--neg:#ff7a7a}
+.t-y2k{--bg:#e8ecf5;--txt:#101322;--mute:#5c6482;--a:#3d7bff;--b:#c0c8dc;--c:#ff4fa3;--glass:rgba(255,255,255,.55);--edge:rgba(61,123,255,.25);--ink:#ffffff;--neg:#e0456b}
+.t-gold{--bg:#0e0b16;--txt:#f7f3ea;--mute:#9b93ad;--a:#d4af37;--b:#f5e6b8;--c:#6b3fa0;--glass:rgba(30,24,44,.45);--edge:rgba(212,175,55,.28);--ink:#0e0b16;--neg:#ff7a7a}
+
+.lime{color:var(--a)}.ember{color:var(--neg)}
+.auth-wrap{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.auth-wrap[hidden]{display:none}
+.auth-card{width:min(400px,100%);padding:30px}
+.auth-card .logo{margin:0 0 6px}
+.auth-title{font:700 1.1rem Sora,sans-serif;margin:6px 0 4px;color:var(--txt)}
+.auth-form{display:flex;flex-direction:column}
+.auth-form label{margin:12px 0 6px}
+.btn-block{width:100%;margin:10px 0 0;text-align:center}
+.btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--edge)}
+.btn.ghost:hover{border-color:var(--a);color:var(--a)}
+.divider{display:flex;align-items:center;gap:12px;margin:18px 0 0;color:var(--mute);font-size:.78rem}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--edge)}
+.google{background:#fff;color:#1f1f1f;border:1px solid #dadce0}
+.google:hover{box-shadow:0 6px 18px -8px rgba(0,0,0,.35)}
+.google .g{font-weight:800;color:#4285f4;margin-right:6px}
+.link{all:unset;cursor:pointer;display:block;text-align:center;margin-top:14px;font-size:.8rem;color:var(--mute);text-decoration:underline}
+.link:hover{color:var(--a)}
+#aerr{min-height:1.2em;margin-top:12px;color:var(--neg)}
+
+.btn,.btn-block,.link{box-sizing:border-box}
+.btn-block{width:100%;max-width:100%;display:flex;align-items:center;justify-content:center;margin:10px 0 0}
+.auth-card,.auth-form{min-width:0}
+.auth-form input{width:100%;box-sizing:border-box}
+</style>
+</head>
+<body class="t-matcha">
+<div id="auth" class="auth-wrap" hidden>
+ <div class="glass auth-card">
+  <div class="logo">FLUX</div>
+  <p class="auth-title">Login ya naya account</p>
+  <p class="sub">Tumhara data sirf tumhare account me save hoga.</p>
+  <form class="auth-form" onsubmit="event.preventDefault();authEmail('in')">
+   <label for="aem">Email</label>
+   <input id="aem" type="email" autocomplete="email" placeholder="you@email.com">
+   <label for="apw">Password (6+ characters)</label>
+   <input id="apw" type="password" autocomplete="current-password" placeholder="••••••">
+   <button class="btn btn-block" type="submit">Login</button>
+   <button class="btn btn-block ghost" type="button" onclick="authEmail('up')">Naya account banao</button>
+  </form>
+  <div class="divider"><span>ya</span></div>
+  <button class="btn btn-block google" type="button" onclick="authGoogle()"><span class="g">G</span> Google se login</button>
+  <button class="link" type="button" onclick="authReset()">Password bhool gaye?</button>
+  <div class="sub" id="aerr" role="alert"></div>
+  <button class="link" type="button" onclick="skipAuth()">Bina login ke local mode me try karo</button>
+ </div>
+</div>
+<div class="aur"><i></i><i></i><i></i></div>
+
+<div class="app">
+<aside class="glass">
+  <div class="logo">FLUX</div>
+  <button data-v="over" class="on">◉ Overview</button>
+  <button data-v="hold">◈ Holdings</button>
+  <button data-v="lend">↗ Lending</button>
+  <button data-v="borrow">↙ Borrowing</button>
+  <button data-v="goals">◎ Goals</button>
+  <button data-v="ideas">✦ Ideas</button>
+  <button data-v="log">≡ Ledger</button>
+  
+  
+  <button class="demo" onclick="logout()">Logout</button>
+  <div class="tfoot" id="who"></div>
+  <div class="tfoot">Live prices aap khud update karte ho. Ye planning tool hai, personal financial advice nahi.</div>
+</aside>
+
+<main>
+<!-- OVERVIEW -->
+<section class="view on" id="v-over">
+  <div class="glass tilt" style="padding:28px;margin-bottom:20px">
+    <h2>Pehla kaam · is mahine kitna bacha?</h2>
+    <input id="saved" type="number" placeholder="e.g. 12000" style="font-size:1.5rem;padding:16px" oninput="S.saved=this.value===''?null:+this.value;render()">
+    <div class="sub" id="savedHint" style="margin-top:8px"></div>
+    <div class="big lime" id="savedBig" style="margin-top:12px">₹0</div>
+  </div>
+  <div class="glass tilt" style="margin-bottom:20px">
+    <h2>Kahan kitna daalo, aur kaise</h2>
+    <div id="plan"></div>
+  </div>
+
+  <h1>Aapka money dashboard</h1>
+  <p class="lead">Net worth, growth, aur aaj ke liye kya karna hai.</p>
+  <div class="grid">
+    <div class="glass s7 tilt">
+      <h2>Net worth</h2>
+      <div class="big" id="nw">₹0</div>
+      <div class="hero-row">
+        <div><span class="sub">Assets</span><br><b id="assets">₹0</b></div>
+        <div><span class="sub">Liabilities</span><br><b id="liab">₹0</b></div>
+        <div><span class="sub">Unrealised P&amp;L</span><br><b id="pnl">₹0</b></div>
+      </div>
+      <div style="margin-top:18px"><button class="btn" onclick="snapshot()">📸 Aaj ka snapshot lo</button></div>
+    </div>
+    <div class="glass s5 tilt">
+      <h2>Is mahine ka cashflow</h2>
+      <label for="salary">Monthly salary (₹)</label>
+      <input id="salary" type="number" placeholder="45000" oninput="S.salary=+this.value||0;render()">
+      <div class="row2">
+        <div><label for="ecat">Kharcha category</label><select id="ecat"><option>Food</option><option>Rent</option><option>Travel</option><option>Bills</option><option>Shopping</option><option>Subs</option><option>Health</option><option>Fun</option><option>Other</option></select></div>
+        <div><label for="eamt">Amount (₹)</label><input id="eamt" type="number" placeholder="1200"></div>
+      </div>
+      <button class="btn" onclick="addExp()">+ Kharcha add</button>
+      <div class="hero-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div><span class="sub">Kharche</span><br><b id="cExp">₹0</b></div>
+        <div><span class="sub">EMI</span><br><b id="cEmi">₹0</b></div>
+        <div><span class="sub">Invest karne layak</span><br><b class="up" id="cFree">₹0</b></div>
+      </div>
+    </div>
+    <div class="glass s7 tilt">
+      <h2>Growth tracking</h2>
+      <svg class="chart" id="growth" viewBox="0 0 600 220" preserveAspectRatio="none"></svg>
+      <div class="sub" id="growthNote"></div>
+    </div>
+    <div class="glass s5 tilt">
+      <h2>Aaj ke liye suggestions</h2>
+      <div class="radar" id="radar"></div>
+    </div>
+    <div class="glass s12 tilt">
+      <h2>Allocation · kahan kitna hai</h2>
+      <div id="alloc"></div>
+    </div>
+  </div>
+</section>
+
+<!-- HOLDINGS -->
+<section class="view" id="v-hold">
+  <h1>Holdings</h1>
+  <p class="lead">Jo bhi kharida: stock, equity fund, crypto, gold, FD, cash. Current price khud update karo, P&amp;L apne aap.</p>
+  <div class="grid">
+    <div class="glass s4 tilt">
+      <h2>Naya holding add karo</h2>
+      <label for="hcat">Type</label>
+      <select id="hcat"><option>Indian stock</option><option>US stock</option><option>Equity MF</option><option>Crypto</option><option>Gold</option><option>Silver</option><option>Debt / bonds</option><option>FD / RD</option><option>Cash / liquid</option><option>Other</option></select>
+      <label for="hname">Naam / ticker</label><input id="hname" placeholder="e.g. TCS, BTC, Nifty 50 index">
+      <div class="row2">
+        <div><label for="hqty">Quantity / units</label><input id="hqty" type="number" step="any"></div>
+        <div><label for="havg">Buy price (₹)</label><input id="havg" type="number" step="any"></div>
+      </div>
+      <div class="row2">
+        <div><label for="hprice">Current price (₹)</label><input id="hprice" type="number" step="any" placeholder="same as buy"></div>
+        <div><label for="hdate">Kab kharida</label><input id="hdate" type="date"></div>
+      </div>
+      <button class="btn" onclick="addHold()">+ Add holding</button>
+    </div>
+    <div class="glass s8 tilt">
+      <h2>Aapke positions</h2>
+      <div style="overflow-x:auto"><table class="tbl" id="htbl"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- LENDING -->
+<section class="view" id="v-lend">
+  <h1>Lending</h1>
+  <p class="lead">Kisko kitna diya, kab, interest kitna, aur kitna wapas aaya.</p>
+  <div class="grid">
+    <div class="glass s4 tilt">
+      <h2>Naya loan diya</h2>
+      <label for="lnm">Kisko</label><input id="lnm" placeholder="Rahul">
+      <div class="row2">
+        <div><label for="lna">Amount (₹)</label><input id="lna" type="number"></div>
+        <div><label for="lnr">Interest % / yr</label><input id="lnr" type="number" step="any" placeholder="0"></div>
+      </div>
+      <div class="row2">
+        <div><label for="lnd">Kab diya</label><input id="lnd" type="date"></div>
+        <div><label for="lndue">Wapas kab</label><input id="lndue" type="date"></div>
+      </div>
+      <button class="btn" onclick="addLend()">+ Save</button>
+    </div>
+    <div class="glass s8 tilt">
+      <h2>Aapke loans</h2>
+      <div id="lendlist"></div>
+    </div>
+  </div>
+</section>
+
+<!-- BORROWING -->
+<section class="view" id="v-borrow">
+  <h1>Borrowing</h1>
+  <p class="lead">Kisse liya, EMI, aur kitna baaki hai.</p>
+  <div class="grid">
+    <div class="glass s4 tilt">
+      <h2>Naya loan liya</h2>
+      <label for="bln">Kisse / bank</label><input id="bln" placeholder="HDFC, friend, etc.">
+      <div class="row2">
+        <div><label for="bla">Amount (₹)</label><input id="bla" type="number"></div>
+        <div><label for="blr">Interest % / yr</label><input id="blr" type="number" step="any"></div>
+      </div>
+      <div class="row2">
+        <div><label for="ble">EMI (₹/mo)</label><input id="ble" type="number"></div>
+        <div><label for="bld">Kab liya</label><input id="bld" type="date"></div>
+      </div>
+      <button class="btn" onclick="addBor()">+ Save</button>
+    </div>
+    <div class="glass s8 tilt">
+      <h2>Aapke loans</h2>
+      <div id="borlist"></div>
+    </div>
+  </div>
+</section>
+
+<!-- GOALS -->
+<section class="view" id="v-goals">
+  <h1>Goals</h1>
+  <p class="lead">Gaadi, ghar, shaadi, kuch bhi. Target aur deadline daalo, monthly plan dekho.</p>
+  <div class="grid">
+    <div class="glass s4 tilt">
+      <h2>Naya goal</h2>
+      <label for="gn">Naam</label><input id="gn" placeholder="Pehli car">
+      <div class="row2">
+        <div><label for="gt">Target (₹)</label><input id="gt" type="number"></div>
+        <div><label for="gs">Abhi tak (₹)</label><input id="gs" type="number" placeholder="0"></div>
+      </div>
+      <label for="gd">Deadline</label><input id="gd" type="date">
+      <button class="btn" onclick="addGoal()">+ Goal banao</button>
+    </div>
+    <div class="glass s8 tilt">
+      <h2>Progress aur monthly plan</h2>
+      <div id="goallist"></div>
+    </div>
+  </div>
+</section>
+
+<!-- IDEAS -->
+<section class="view" id="v-ideas">
+  <h1>Ideas · market ka cheat sheet</h1>
+  <p class="lead">Kya kya hai, growth potential kitna, aur kya risk hai. Future price ki guarantee koi nahi deta, ye general samajh hai.</p>
+  <div class="chips" id="icats"></div>
+  <div class="cards" id="ilist"></div>
+  <div class="foot">Ye knowledge training data se hai. Rates, tax rules aur companies ki situation badalti rehti hai. Invest karne se pehle official data aur SEBI-registered advisor se verify karo.</div>
+</section>
+
+<!-- LEDGER -->
+<section class="view" id="v-log">
+  <h1>Ledger</h1>
+  <p class="lead">Har paisa kahan gaya, kab aaya, sab yahan.</p>
+  <div class="glass tilt"><div id="loglist"></div></div>
+</section>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const KEY='flux-v4';
+const S={theme:'t-matcha',risk:'balanced',saved:null,salary:0,holdings:[],lends:[],borrows:[],goals:[],exps:[],log:[],snaps:[],filter:'All'};
+const CATS=['Indian stock','US stock','Equity MF','Crypto','Gold','Silver','Debt / bonds','FD / RD','Cash / liquid','Other'];
+const IDEAS=[
+ {n:'Nifty 50 index fund',c:'Equity MF',r:2,p:'Medium',t:'India ki top 50 companies me broad exposure. Diversified aur simple.',k:'Market down ho to portfolio bhi girega. SIP se risk kam hota hai.'},
+ {n:'Mid-cap equity fund',c:'Equity MF',r:4,p:'High',t:'Chhoti-medium companies me growth room zyada.',k:'Volatility high, 5+ saal ka horizon chahiye.'},
+ {n:'Large-cap Indian stock',c:'Indian stock',r:3,p:'Medium',t:'Bade, established business. Cash flow aur dividend history dekho.',k:'Single company risk. Sector slowdown ka asar.'},
+ {n:'S&P 500 ETF (US)',c:'US stock',r:3,p:'Medium',t:'US ki bade companies ka index. Global diversification.',k:'USD/INR currency move aur foreign tax rules.'},
+ {n:'Single US tech stock (e.g. large AI/chip company)',c:'US stock',r:5,p:'High',t:'Tech growth story ka potential bada hai.',k:'Valuation bahut high ho sakti hai. Ek company par zyada paisa risky.'},
+ {n:'Bitcoin',c:'Crypto',r:5,p:'High (speculative)',t:'Sabse bada aur purana crypto. Digital store of value narrative.',k:'Bahut volatile, regulation risk, tax aur TDS. Sirf wo paisa jo kho sakte ho.'},
+ {n:'Ethereum',c:'Crypto',r:5,p:'High (speculative)',t:'Smart contract platform. Ecosystem growth ka case.',k:'Technology aur competition risk, high volatility.'},
+ {n:'Gold ETF / digital gold',c:'Gold',r:2,p:'Low-Medium',t:'Inflation aur uncertainty ke against hedge.',k:'Income nahi deta. Lambe samay me flat bhi reh sakta hai.'},
+ {n:'Silver ETF',c:'Silver',r:3,p:'Medium',t:'Gold se zyada move, industrial demand bhi.',k:'Zyada volatile. Cycle ke hisaab se.'},
+ {n:'Government bonds / G-sec',c:'Debt / bonds',r:1,p:'Low',t:'Sarkar ka bond, low default risk.',k:'Interest rate badhe to price gir sakta hai.'},
+ {n:'Liquid fund',c:'Cash / liquid',r:1,p:'Low',t:'Emergency fund ke liye. Jab chahiye tab nikal sakte ho.',k:'Return kam, bas safety aur liquidity.'},
+ {n:'Bank FD / RD',c:'FD / RD',r:1,p:'Low',t:'Fixed return, predictable.',k:'Inflation ke baad real return kam. Premature withdrawal penalty.'}
+];
+const RATE_EXPECT=0.11;
+
+const $=id=>document.getElementById(id);
+const inr=n=>'₹'+Math.round(n||0).toLocaleString('en-IN');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum=a=>a.reduce((t,x)=>t+x,0);
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+const monthKey=d=>(d||today()).slice(0,7);
+let uid=Date.now();
+
+function resetState(){
+  Object.keys(S).forEach(k=>delete S[k]);
+  Object.assign(S,{theme:'t-matcha',risk:'balanced',saved:null,salary:0,holdings:[],lends:[],borrows:[],goals:[],exps:[],log:[],snaps:[],filter:'All'});
+}
+function normalizeState(data){
+  const source=data&&typeof data==='object'?data:{};
+  const arrays=['holdings','lends','borrows','goals','exps','log','snaps'];
+  arrays.forEach(k=>{S[k]=Array.isArray(source[k])?source[k]:[];});
+  Object.keys(source).forEach(k=>{if(k!=='__proto__'&&k!=='constructor'&&k!=='prototype'&&!arrays.includes(k))S[k]=source[k];});
+  S.theme='t-matcha';
+  S.risk=MODELS[S.risk]?S.risk:'balanced';
+  S.filter=typeof S.filter==='string'?S.filter:'All';
+  S.salary=Math.max(0,Number(S.salary)||0);
+  S.saved=S.saved===null||S.saved===undefined||S.saved===''?null:Number(S.saved);
+  S.holdings.forEach(h=>{h.qty=Math.max(0,Number(h.qty)||0);h.avg=Math.max(0,Number(h.avg)||0);h.price=h.price===null||h.price===undefined?h.avg:Math.max(0,Number(h.price)||0);});
+  S.lends.forEach(l=>{l.amt=Math.max(0,Number(l.amt)||0);l.rep=Array.isArray(l.rep)?l.rep:[];});
+  S.borrows.forEach(b=>{b.amt=Math.max(0,Number(b.amt)||0);b.paid=Math.max(0,Number(b.paid)||0);});
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));}
+  catch(e){toast('Local storage save nahi hua. Browser storage check karo.');}
+  if(user&&cloudReady){clearTimeout(saveT);saveT=setTimeout(pushCloud,800);}
+}
+function load(){
+  try{const v=JSON.parse(localStorage.getItem(KEY));if(v)normalizeState(v);}
+  catch(e){console.warn('FLUX: saved local data could not be read.',e);}
+}
+function log(type,txt,amt){S.log.unshift({d:today(),type,txt,amt:Number(amt)||0});S.log=S.log.slice(0,300);}
+function toast(msg){const t=document.createElement('div');t.textContent=msg;t.style.cssText=`position:fixed;right:20px;bottom:20px;padding:12px 16px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(20px);z-index:99;animation:rise .4s;font-size:.85rem`;document.body.appendChild(t);setTimeout(()=>t.remove(),2600);}
+
+/* calculations */
+const holdValue=h=>h.qty*(h.price??h.avg);
+const holdCost=h=>h.qty*h.avg;
+const lendOut=l=>Math.max(0,l.amt-sum(l.rep.map(r=>r.a)));
+const borOut=b=>Math.max(0,b.amt-b.paid);
+function totals(){
+  const hv=sum(S.holdings.map(holdValue)), hc=sum(S.holdings.map(holdCost));
+  const lo=sum(S.lends.map(lendOut)), bo=sum(S.borrows.map(borOut));
+  const mk=monthKey();
+  const exp=sum(S.exps.filter(e=>monthKey(e.d)===mk).map(e=>e.amt));
+  const emi=sum(S.borrows.filter(b=>borOut(b)>0).map(b=>b.emi||0));
+  const free=Math.max(0,S.salary-exp-emi);
+  return {hv,hc,lo,bo,nw:hv+lo-bo,pnl:hv-hc,exp,emi,free};
+}
+
+/* actions */
+function addExp(){const a=+$('eamt').value;if(!Number.isFinite(a)||a<=0){toast('Valid positive amount daalo');return;}S.exps.unshift({id:uid++,cat:$('ecat').value,amt:a,d:today()});log('expense',$('ecat').value,-a);$('eamt').value='';toast('kharcha save ✓');render();}
+function addHold(){
+  const name=$('hname').value.trim(),qty=+$('hqty').value,avg=+$('havg').value;
+  if(!name||!Number.isFinite(qty)||qty<=0||!Number.isFinite(avg)||avg<=0){toast('Naam, positive quantity aur buy price daalo');return;}
+  const rawPrice=$('hprice').value;const price=rawPrice===''?avg:Number(rawPrice);if(!Number.isFinite(price)||price<0){toast('Valid current price daalo');return;}
+  S.holdings.unshift({id:uid++,cat:$('hcat').value,name,qty,avg,price,date:$('hdate').value||today()});
+  log('invest',`${name} · ${qty} @ ${inr(avg)} (${$('hcat').value})`,-qty*avg);
+  ['hname','hqty','havg','hprice','hdate'].forEach(i=>$(i).value='');
+  toast('holding add ✓');render();
+}
+function setPrice(id,v){const h=S.holdings.find(x=>x.id===id),price=Number(v);if(h&&Number.isFinite(price)&&price>=0){h.price=price;render();}else{toast('Valid current price daalo');render();}}
+function sellHold(id){const h=S.holdings.find(x=>x.id===id);if(!h)return;const q=+prompt(`${h.name}: kitni quantity becho? (max ${h.qty})`,h.qty);if(!q||q<=0)return;const qq=Math.min(q,h.qty);log('withdraw',`${h.name} · ${qq} @ ${inr(h.price??h.avg)}`,qq*(h.price??h.avg));h.qty-=qq;if(h.qty<=0)S.holdings=S.holdings.filter(x=>x.id!==id);render();}
+function addLend(){
+  const n=$('lnm').value.trim(),a=+$('lna').value;
+  if(!n||!Number.isFinite(a)||a<=0){toast('Naam aur positive amount daalo');return;}
+  S.lends.unshift({id:uid++,name:n,amt:a,rate:+$('lnr').value||0,date:$('lnd').value||today(),due:$('lndue').value,rep:[]});
+  log('lend',`${n} ko diya`,-a);
+  ['lnm','lna','lnr','lnd','lndue'].forEach(i=>$(i).value='');render();
+}
+function repayLend(id){const l=S.lends.find(x=>x.id===id);if(!l)return;const remaining=lendOut(l),a=Number(prompt(`${l.name} se kitna wapas aaya? (baaki ${inr(remaining)})`));if(!Number.isFinite(a)||a<=0)return;if(a>remaining){toast('Repayment baaki amount se zyada nahi ho sakta');return;}l.rep.push({d:today(),a});log('repay-in',`${l.name} se wapas`,a);render();}
+function addBor(){
+  const n=$('bln').value.trim(),a=+$('bla').value;
+  if(!n||!Number.isFinite(a)||a<=0){toast('Lender aur positive amount daalo');return;}
+  S.borrows.unshift({id:uid++,lender:n,amt:a,rate:+$('blr').value||0,emi:+$('ble').value||0,date:$('bld').value||today(),paid:0});
+  log('borrow',`${n} se liya`,a);
+  ['bln','bla','blr','ble','bld'].forEach(i=>$(i).value='');render();
+}
+function payBor(id){const b=S.borrows.find(x=>x.id===id);if(!b)return;const remaining=borOut(b),a=Number(prompt(`${b.lender} ko kitna pay kiya? (baaki ${inr(remaining)})`));if(!Number.isFinite(a)||a<=0)return;if(a>remaining){toast('Payment baaki amount se zyada nahi ho sakta');return;}b.paid+=a;log('repay-out',`${b.lender} ko diya`,-a);render();}
+function addGoal(){
+  const n=$('gn').value.trim(),t=+$('gt').value;
+  if(!n||!Number.isFinite(t)||t<=0){toast('Naam aur positive target daalo');return;}
+  S.goals.unshift({id:uid++,name:n,target:t,saved:+$('gs').value||0,deadline:$('gd').value});
+  ['gn','gt','gs','gd'].forEach(i=>$(i).value='');render();
+}
+function addGoalSave(id,v){const g=S.goals.find(x=>x.id===id);if(g)g.saved=+v||0;render();}
+function snapshot(){const t=totals();const d=today();const i=S.snaps.findIndex(s=>s.d===d);if(i>-1)S.snaps[i].nw=t.nw;else S.snaps.push({d,nw:t.nw});S.snaps.sort((a,b)=>a.d<b.d?-1:1);toast('snapshot save ✓');render();}
+function delItem(list,id){if(!confirm('Ye entry delete karni hai? Ye undo nahi hoga.'))return;S[list]=S[list].filter(x=>x.id!==id);render();}
+
+/* suggestions engine */
+function suggestions(t){
+  const out=[];
+  if(!S.holdings.length&&!S.salary) out.push({tone:'good',text:'Pehle salary aur holdings daalo, phir suggestions milengi.'});
+  const cash=sum(S.holdings.filter(h=>h.cat==='Cash / liquid'||h.cat==='FD / RD').map(holdValue));
+  if(t.exp>0&&cash<t.exp*6) out.push({tone:'warn',text:`Emergency fund kam hai. 6 mahine ka kharcha ${inr(t.exp*6)} chahiye, abhi liquid/FD me ${inr(cash)}. Pehle wahan daalo.`});
+  if(t.hv>0){
+    const cats={};S.holdings.forEach(h=>cats[h.cat]=(cats[h.cat]||0)+holdValue(h));
+    Object.entries(cats).forEach(([c,v])=>{const p=v/t.hv;if(p>0.45&&c!=='Cash / liquid')out.push({tone:'warn',text:`${c} me ${Math.round(p*100)}% paisa hai. Diversify karne ka sochna.`});});
+    const crypto=cats['Crypto']||0;if(crypto/t.hv>0.1)out.push({tone:'bad',text:`Crypto ${Math.round(crypto/t.hv*100)}% hai. Speculative part 10% se kam rakho.`});
+  }
+  S.holdings.forEach(h=>{const pl=(h.price??h.avg)/h.avg-1;
+    if(pl<=-0.2)out.push({tone:'warn',text:`${h.name} ${Math.round(pl*100)}% neeche hai. Reason check karo, bina research ke average mat karo.`});
+    if(pl>=0.5)out.push({tone:'good',text:`${h.name} +${Math.round(pl*100)}%. Kuch hissa book karke rebalance karne ka soch sakte ho.`});});
+  S.borrows.forEach(b=>{if(borOut(b)>0&&b.rate>=12)out.push({tone:'bad',text:`${b.lender} ka loan ${b.rate}% pe hai. Expected return (${RATE_EXPECT*100}%) se zyada, isko pehle close karo.`});});
+  S.lends.forEach(l=>{if(lendOut(l)>0&&l.due&&l.due<today())out.push({tone:'bad',text:`${l.name} ka ${inr(lendOut(l))} due date nikal gaya. Reminder bhejo.`});});
+  S.goals.forEach(g=>{const mo=Math.max(1,monthsLeft(g.deadline));const need=(g.target-g.saved)/mo;if(g.saved<g.target&&need>t.free&&t.free>=0)out.push({tone:'warn',text:`Goal "${g.name}" ke liye ${inr(need)}/mo chahiye, par tumhara free paisa ${inr(t.free)} hai.`});});
+  if(t.free>0&&S.salary>0) out.push({tone:'good',text:`Is mahine ${inr(t.free)} invest karne layak hai. Emergency fund ke baad index SIP se shuru karo.`});
+  return out.length?out:[{tone:'good',text:'Sab balanced lag raha hai. Consistency hi asli game hai.'}];
+}
+function monthsLeft(dl){if(!dl)return 12;const d=new Date(dl),n=new Date();return Math.max(0,(d.getFullYear()-n.getFullYear())*12+d.getMonth()-n.getMonth());}
+
+/* renderers */
+function renderOver(t){
+  $('nw').textContent=inr(t.nw);
+  $('assets').textContent=inr(t.hv+t.lo);
+  $('liab').textContent=inr(t.bo);
+  $('pnl').textContent=(t.pnl>=0?'+':'')+inr(t.pnl);$('pnl').className=t.pnl>=0?'up':'down';
+  $('cExp').textContent=inr(t.exp);$('cEmi').textContent=inr(t.emi);$('cFree').textContent=inr(t.free);
+  $('radar').innerHTML=suggestions(t).map(s=>`<div class="tip ${s.tone}">${s.text}</div>`).join('');
+  const pts=S.snaps.length?S.snaps:[];
+  const series=pts.concat([{d:today(),nw:t.nw}]).filter((p,i,a)=>a.findIndex(q=>q.d===p.d)===i);
+  const svg=$('growth');
+  if(series.length<2){svg.innerHTML='';$('growthNote').textContent='Ek snapshot lo, do ya zyada din baad growth line banegi. Ye aapke net worth ka asli history hai.';}
+  else{
+    const W=600,H=220,P=20,vals=series.map(p=>p.nw),mn=Math.min(...vals),mx=Math.max(...vals),rg=mx-mn||1;
+    const x=i=>P+i*(W-2*P)/(series.length-1),y=v=>H-P-(v-mn)/rg*(H-2*P);
+    const d=series.map((p,i)=>`${i?'L':'M'}${x(i)},${y(p.nw)}`).join(' ');
+    svg.innerHTML=`<defs><linearGradient id="ar" x1="0" x2="1"><stop offset="0" stop-color="var(--a)"/><stop offset="1" stop-color="var(--c)"/></linearGradient><linearGradient id="af" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--a)" stop-opacity=".35"/><stop offset="1" stop-color="var(--a)" stop-opacity="0"/></linearGradient></defs>
+      <path d="${d} L${x(series.length-1)},${H-P} L${x(0)},${H-P}Z" fill="url(#af)"/>
+      <path d="${d}" fill="none" stroke="url(#ar)" stroke-width="3" stroke-linecap="round" style="filter:drop-shadow(0 0 8px var(--a))"/>
+      ${series.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.nw)}" r="4" fill="var(--bg)" stroke="var(--a)" stroke-width="2"/>`).join('')}`;
+    const first=series[0].nw,last=series[series.length-1].nw,chg=last-first;
+    $('growthNote').innerHTML=`<span class="spark"></span>${series[0].d} se ab tak: <b class="${chg>=0?'up':'down'}">${chg>=0?'+':''}${inr(chg)}</b> (${first?Math.round(chg/Math.abs(first)*100):0}%)`;
+  }
+  const hv=t.hv||1;const cats={};S.holdings.forEach(h=>cats[h.cat]=(cats[h.cat]||0)+holdValue(h));
+  $('alloc').innerHTML=Object.keys(cats).length?Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="alloc"><div class="top"><span>${c}</span><span class="mono">${inr(v)} · ${Math.round(v/hv*100)}%</span></div><div class="bar"><i style="width:${Math.round(v/hv*100)}%"></i></div></div>`).join(''):'<div class="empty">Holdings add karoge to allocation yahan dikhega.</div>';
+}
+function renderHold(){
+  $('htbl').innerHTML=S.holdings.length?`<tr><th>Naam</th><th>Type</th><th>Qty</th><th>Buy</th><th>Current</th><th>Value</th><th>P&amp;L</th><th></th></tr>`+S.holdings.map(h=>{
+    const v=holdValue(h),pl=v-holdCost(h),pct=holdCost(h)?Math.round(pl/holdCost(h)*100):0;
+    return `<tr><td><b>${esc(h.name)}</b><div class="sub">${h.date}</div></td><td><span class="pill">${h.cat}</span></td><td class="mono">${h.qty}</td><td class="mono">${inr(h.avg)}</td>
+      <td><input type="number" step="any" value="${h.price??h.avg}" onchange="setPrice(${h.id},this.value)"></td>
+      <td class="mono">${inr(v)}</td><td class="mono ${pl>=0?'up':'down'}">${pl>=0?'+':''}${inr(pl)}<div class="sub">${pct}%</div></td>
+      <td><button class="btn sm" onclick="sellHold(${h.id})">Becho</button> <button class="btn sm x" onclick="delItem('holdings',${h.id})">×</button></td></tr>`;}).join(''):'<tr><td class="empty">Abhi koi holding nahi.</td></tr>';
+}
+function renderLend(){
+  $('lendlist').innerHTML=S.lends.length?S.lends.map(l=>{const o=lendOut(l);return `<div class="li"><div><b>${esc(l.name)}</b> <span class="pill">${l.rate}%/yr</span><div class="sub">diya ${l.date}${l.due?' · wapas '+l.due:''} · ${l.rep.length} repayment</div>
+    <div class="bar"><i style="width:${Math.round((l.amt-o)/l.amt*100)}%"></i></div></div>
+    <div style="text-align:right"><div class="mono">${inr(o)}</div><div class="sub">baaki of ${inr(l.amt)}</div><button class="btn sm" onclick="repayLend(${l.id})">+ wapas aaya</button> <button class="btn sm x" onclick="delItem('lends',${l.id})">×</button></div></div>`}).join(''):'<div class="empty">Koi loan diya hua nahi.</div>';
+}
+function renderBor(){
+  $('borlist').innerHTML=S.borrows.length?S.borrows.map(b=>{const o=borOut(b);return `<div class="li"><div><b>${esc(b.lender)}</b> <span class="pill">${b.rate}%/yr</span><span class="pill">EMI ${inr(b.emi)}</span><div class="sub">liya ${b.date} · paid ${inr(b.paid)}</div>
+    <div class="bar"><i style="width:${Math.round(b.paid/b.amt*100)}%;background:var(--c)"></i></div></div>
+    <div style="text-align:right"><div class="mono down">${inr(o)}</div><div class="sub">baaki of ${inr(b.amt)}</div><button class="btn sm" onclick="payBor(${b.id})">+ payment</button> <button class="btn sm x" onclick="delItem('borrows',${b.id})">×</button></div></div>`}).join(''):'<div class="empty">Koi loan liya hua nahi. Ya bahut badhiya.</div>';
+}
+function renderGoals(){
+  $('goallist').innerHTML=S.goals.length?S.goals.map(g=>{const p=Math.min(100,Math.round(g.saved/g.target*100));const mo=monthsLeft(g.deadline);const need=mo>0?Math.max(0,(g.target-g.saved)/mo):g.target-g.saved;
+    return `<div class="li" style="display:block"><div style="display:flex;justify-content:space-between"><b>${esc(g.name)}</b><span class="mono">${p}%</span></div>
+    <div class="bar"><i style="width:${p}%"></i></div>
+    <div class="sub" style="margin:8px 0">${inr(g.saved)} / ${inr(g.target)} · deadline ${g.deadline||'—'} · ${mo} mahine</div>
+    <div class="row2" style="margin-top:8px"><div><span class="sub">Monthly chahiye</span><br><b class="up">${inr(need)}</b></div><div><span class="sub">Abhi tak update</span><input type="number" value="${g.saved}" onchange="addGoalSave(${g.id},this.value)"></div></div>
+    <button class="btn sm x" style="margin-top:8px" onclick="delItem('goals',${g.id})">Hatao</button></div>`}).join(''):'<div class="empty">Koi goal nahi. Naya banao.</div>';
+}
+function renderIdeas(){
+  const cats=['All',...new Set(IDEAS.map(i=>i.c))];
+  $('icats').innerHTML=cats.map(c=>`<button class="chip ${c===S.filter?'on':''}" onclick="S.filter='${c}';render()">${c}</button>`).join('');
+  const list=IDEAS.filter(i=>S.filter==='All'||i.c===S.filter);
+  $('ilist').innerHTML=list.map(i=>`<div class="glass idea tilt"><h3>${i.n}</h3>
+    <span class="pill">${i.c}</span><span class="pill">Risk ${i.r}/5</span><span class="pill">Growth: ${i.p}</span>
+    <p class="sub" style="font-size:.86rem;color:var(--txt);margin:12px 0 6px">${i.t}</p>
+    <p class="sub" style="margin:0 0 10px"><b>Risk:</b> ${i.k}</p>
+    <button class="btn sm" onclick="useIdea('${i.n.replace(/'/g,"\\'")}','${i.c}')">+ Holding me add karo</button></div>`).join('');
+}
+function useIdea(name,cat){$('hname').value=name;$('hcat').value=cat;go('hold');toast('ab qty aur buy price daalo ✓');}
+function renderLog(){
+  $('loglist').innerHTML=S.log.length?S.log.map(l=>`<div class="li"><div><span class="pill">${l.type}</span> ${esc(l.txt)}<div class="sub">${l.d}</div></div><b class="mono ${l.amt>=0?'up':'down'}">${l.amt>=0?'+':''}${inr(l.amt)}</b></div>`).join(''):'<div class="empty">Ledger khali hai. Entries add karo.</div>';
+}
+
+
+const MODELS={conservative:{liquid:20,bonds:30,fd:15,gold:10,silver:0,sip:15,instk:0,us:5,crypto:0,commod:5},balanced:{liquid:10,bonds:15,fd:5,gold:10,silver:5,sip:25,instk:10,us:12,crypto:3,commod:5},aggressive:{liquid:5,bonds:5,fd:0,gold:5,silver:5,sip:25,instk:25,us:20,crypto:7,commod:3}};
+const PB=[{k:'liquid',n:'Liquid / Emergency'},{k:'bonds',n:'Bonds & debt funds'},{k:'fd',n:'FD / RD / PPF'},{k:'gold',n:'Gold'},{k:'silver',n:'Silver'},{k:'sip',n:'Index SIP (India)'},{k:'instk',n:'Direct Indian stocks'},{k:'us',n:'US stocks / ETFs'},{k:'crypto',n:'Crypto'},{k:'commod',n:'Commodities & forex'}];
+const HOW={liquid:'Liquid fund ya high-interest savings account. Emergency fund yahin rakho, turant nikal sakte ho. Ye sabse pehla bucket hai.',
+bonds:'Debt mutual fund (Groww, Zerodha Coin, Kuvera jaise app se) ya Govt bonds. Short-duration fund se shuru karo.',
+fd:'Bank FD ya RD. RD me auto-debit set karo. PPF ke liye bank ya post office account.',
+gold:'Gold ETF demat account me, ya Sovereign Gold Bond jab issue ho. Physical gold me making charges lagte hain.',
+silver:'Silver ETF demat account me. Chhota part rakho.',
+sip:'Nifty 50 ya Nifty Next 50 index fund ki monthly SIP. Salary ke 1-2 din baad auto-debit set karo. Ye plan ka core hai.',
+instk:'Broker account (demat + trading). Pehle 2-3 large-cap companies, aur ek stock me total 5% se zyada nahi. Har stock ki research karo.',
+us:'International access wala broker, LRS limit ke andar. S&P 500 ETF se shuru karo. Tax rules verify karo.',
+crypto:'Regulated exchange, KYC aur 2FA on. Sirf chhota part (10% se kam). Bada loss bhi ho sakta hai.',
+commod:'Commodity ETF (demat) sabse safe option hai. MCX futures leverage wale hain, beginners avoid karo.'};
+const WITHDRAW='Emergency ke liye liquid/FD se nikalo. Goal ki deadline 12 mahine ke andar ho to debt/liquid me shift karo. Stocks aur crypto ko long-term hold karo, har 6 mahine me rebalance karo, aur 20% se zyada loss wali cheez ki research dobara karo.';
+function renderPlan(t){
+  const amt=S.saved!=null?S.saved:t.free;
+  const m=MODELS[S.risk];
+  $('savedBig').textContent=inr(amt);
+  $('savedHint').textContent=S.saved==null?`Abhi auto-calculate: salary − kharche − EMI = ${inr(t.free)}. Actual bacha hua amount daalo, plan wahi se banega.`:`Ye plan ${inr(amt)} ke hisaab se bana hai.`;
+  const liq=sum(S.holdings.filter(h=>h.cat==='Cash / liquid'||h.cat==='FD / RD').map(holdValue));
+  const gap=Math.max(0,t.exp*6-liq);
+  $('plan').innerHTML=`<div class="tip ${gap>0?'warn':'good'}" style="margin-bottom:12px"><b>Pehla step:</b> ${gap>0?`Emergency fund me abhi ${inr(gap)} aur chahiye (6 mahine ka kharcha ${inr(t.exp*6)}). Pehle ye bharo.`:'Emergency fund poora hai. Ab neeche wale buckets me daalo.'}</div>`+
+    PB.filter(b=>m[b.k]>0).map(b=>`<div class="li" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px"><b>${b.n}</b><span class="mono">${m[b.k]}% · <span class="up">${inr(amt*m[b.k]/100)}</span></span></div><div class="sub" style="margin-top:6px;font-size:.82rem">${HOW[b.k]}</div></div>`).join('')+
+    `<div class="tip good" style="margin-top:12px"><b>Kab kahan se nikalna:</b> ${WITHDRAW}</div>`;
+}
+
+
+function loadDemo(){
+  const iso=x=>{const q=new Date();q.setDate(q.getDate()+x);return q.toISOString().slice(0,10)};
+  S.salary=85000;S.saved=null;
+  S.exps=[{id:uid++,cat:'Rent',amt:22000,d:today()},{id:uid++,cat:'Food',amt:9000,d:today()},{id:uid++,cat:'Travel',amt:4000,d:today()},{id:uid++,cat:'Bills',amt:3000,d:today()},{id:uid++,cat:'Shopping',amt:6000,d:today()}];
+  S.holdings=[{id:uid++,cat:'Cash / liquid',name:'Liquid fund',qty:150000,avg:1,price:1,date:today()},{id:uid++,cat:'Equity MF',name:'Nifty 50 index fund',qty:120,avg:210,price:262,date:iso(-14)},{id:uid++,cat:'Indian stock',name:'Large-cap bank stock',qty:25,avg:1400,price:1580,date:iso(-6)},{id:uid++,cat:'US stock',name:'S&P 500 ETF',qty:10,avg:480,price:515,date:iso(-20)},{id:uid++,cat:'Gold',name:'Gold ETF',qty:20,avg:72,price:79,date:iso(-30)},{id:uid++,cat:'Crypto',name:'Bitcoin',qty:0.02,avg:5200000,price:6100000,date:iso(-40)}];
+  S.lends=[{id:uid++,name:'Rahul',amt:20000,rate:0,date:iso(-3),due:iso(2),rep:[{d:today(),a:5000}]}];
+  S.borrows=[{id:uid++,lender:'Personal loan',amt:150000,rate:13,emi:5200,date:iso(-8),paid:12000}];
+  S.goals=[{id:uid++,name:'Pehli car',target:800000,saved:120000,deadline:iso(30)}];
+  S.snaps=[{d:iso(-60),nw:180000},{d:iso(-30),nw:215000},{d:iso(-7),nw:240000}];
+  log('invest','Demo entry',-5000);
+  toast('demo data load ✓');render();
+}
+
+
+/* ===== Supabase config: yahan apni keys daalo ===== */
+const SB_URL='https://vohfbbkinuwkmlkcflvi.supabase.co';
+const SB_KEY='sb_publishable_X-p5eZ7iBlheDzuhEvr09g_jmcGjebG';
+let sb=null,user=null,saveT=null,cloudReady=false;
+let localMode=false;
+async function pushCloud(){
+  if(!sb||!user||!cloudReady)return;
+  const owner=user.id;
+  try{
+    const {error}=await sb.from('user_data').upsert({user_id:owner,data:S,updated_at:new Date().toISOString()});
+    if(error)throw error;
+  }catch(e){toast('Cloud sync error: '+(e.message||'unknown error'));}
+}
+async function pullCloud(){
+  if(!sb||!user)return;
+  const owner=user.id;
+  cloudReady=false;
+  try{
+    const {data,error}=await sb.from('user_data').select('data').eq('user_id',owner).maybeSingle();
+    if(error)throw error;
+    if(!user||user.id!==owner)return;
+    try{const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'-last-local-backup',old);}catch(e){}
+    resetState();
+    if(data&&data.data)normalizeState(data.data);
+    else normalizeState({});
+    cloudReady=true;
+    render();
+  }catch(e){
+    cloudReady=false;
+    $('aerr').textContent='Cloud data load nahi hua: '+(e.message||'unknown error');
+    toast('Cloud data load nahi hua. Dobara login/reload karke dekho.');
+  }
+}
+async function authEmail(mode){
+  if(!sb){$('aerr').textContent='Pehle Supabase keys daalo, ya local mode use karo.';return;}
+  const e=$('aem').value.trim(),p=$('apw').value;
+  if(!e||p.length<6){$('aerr').textContent='Email aur 6+ character password daalo.';return;}
+  try{
+    const r=mode==='up'?await sb.auth.signUp({email:e,password:p}):await sb.auth.signInWithPassword({email:e,password:p});
+    if(r.error)throw r.error;
+    if(mode==='up'&&!r.data.session)$('aerr').textContent='Email confirm karo, phir login karo.';
+  }catch(e){$('aerr').textContent=e.message||'Authentication failed.';}
+}
+async function authReset(){
+  if(!sb){$('aerr').textContent='Pehle Supabase keys daalo.';return;}
+  const e=$('aem').value.trim();
+  if(!e){$('aerr').textContent='Pehle apna email daalo, phir reset link bhejenge.';return;}
+  try{
+    const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split('#')[0]});
+    if(error)throw error;
+    $('aerr').style.color='var(--a)';
+    $('aerr').textContent='Reset link email par bheja gaya hai (agar ye account exist karta hai). Inbox aur spam dono check karo.';
+  }catch(err){$('aerr').style.color='';$('aerr').textContent=err.message||'Reset link nahi bhej paye.';}
+}
+async function authGoogle(){
+  if(!sb){$('aerr').textContent='Pehle Supabase keys daalo.';return;}
+  try{const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href.split('#')[0]}});if(error)throw error;}
+  catch(e){$('aerr').textContent=e.message||'Google login failed.';}
+}
+async function logout(){
+  if(sb&&user){try{const {error}=await sb.auth.signOut();if(error)throw error;}catch(e){toast('Logout failed: '+(e.message||'unknown error'));return;}}
+  user=null;cloudReady=false;localMode=false;try{localStorage.removeItem(KEY);}catch(e){}
+  resetState();
+  location.reload();
+}
+function skipAuth(){localMode=true;user=null;cloudReady=false;$('auth').hidden=true;$('who').textContent='Local mode · data sirf is browser me';}
+
+function render(){
+  const t=totals();
+  document.body.className=S.theme;
+  $('salary').value=S.salary||'';
+  renderPlan(t);renderOver(t);renderHold();renderLend();renderBor();renderGoals();renderIdeas();renderLog();
+  document.querySelectorAll('.tilt').forEach(bindTilt);
+  save();
+}
+
+function go(v){
+  document.querySelectorAll('aside button[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* 3D tilt + spotlight */
+function bindTilt(c){
+  if(c._b)return;c._b=true;
+  c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;
+    c.style.setProperty('--mx',px*100+'%');c.style.setProperty('--my',py*100+'%');
+    c.style.transform=`perspective(1000px) rotateX(${(0.5-py)*5}deg) rotateY(${(px-0.5)*7}deg) translateZ(6px)`;});
+  c.addEventListener('pointerleave',()=>c.style.transform='');
+}
+
+/* wiring */
+document.querySelectorAll('aside button[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
+document.querySelectorAll('.themes button').forEach(b=>b.onclick=()=>{S.theme=b.dataset.t;render();});
+load();
+S.theme='t-matcha';
+render();
+if(!window.supabase||SB_URL.includes('YOUR-')||SB_KEY.includes('YOUR-')){
+  $('auth').hidden=true;
+  $('who').textContent='Local mode · data sirf is browser me';
+}else{
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  sb.auth.onAuthStateChange((event,session)=>{
+    if(localMode)return;
+    const nextUser=session?session.user:null;
+    const changed=(user&&nextUser&&user.id!==nextUser.id)||(!user&&nextUser);
+    if(changed)cloudReady=false;
+    user=nextUser;
+    $('auth').hidden=!!user;
+    $('who').textContent=user?'Logged in: '+user.email:'';
+    if(user&&!cloudReady)pullCloud();
+  });
+}
+</script>
+</body>
+</html>
